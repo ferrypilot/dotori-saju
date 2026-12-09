@@ -152,9 +152,60 @@ dialog input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); 
 .tj-tbl th, .tj-tbl td { border-top: 1px solid var(--line); padding: 7px 8px; text-align: left; }
 .tj-tbl th { white-space: nowrap; width: 72px; }
 .tj-tbl td.div { color: var(--muted); white-space: nowrap; width: 90px; }
-.ai-kind { display: flex; gap: 18px; flex-wrap: wrap; margin: 0 0 8px; }
-.ai-kind label.chk { display: flex; align-items: center; gap: 6px; font-size: 14px; }
-.ai-kind #aiKindYear { color: var(--muted); font-size: 13px; }
+.ai-kind { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+.ai-kind label.chk {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 16px; border: 1.5px solid var(--line); border-radius: 999px;
+  background: #fff; font-size: 14.5px; font-weight: 600; color: var(--ink);
+  cursor: pointer; transition: background .12s, color .12s, border-color .12s;
+}
+.ai-kind label.chk:hover { border-color: var(--accent); }
+.ai-kind label.chk:has(input:checked) {
+  background: var(--accent); border-color: var(--accent); color: #fff;
+}
+.ai-kind label.chk input[type=radio] { accent-color: var(--accent); }
+.ai-kind label.chk:has(input:checked) input[type=radio] { accent-color: #fff; }
+.ai-kind #aiKindYear { color: var(--muted); font-size: 13px; font-weight: 500; }
+.ai-kind label.chk:has(input:checked) #aiKindYear { color: rgba(255,255,255,.85); }
+
+/* 결과 탭 네비게이션 */
+.tabs {
+  display: flex; gap: 4px; margin: 14px 0 0; padding: 4px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  overflow-x: auto; scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  background: transparent; color: var(--muted); border: 0; border-radius: 8px;
+  padding: 10px 16px; font: inherit; font-size: 14.5px; font-weight: 600;
+  cursor: pointer; white-space: nowrap; flex: 0 0 auto;
+  transition: background .12s, color .12s;
+}
+.tab:hover { color: var(--ink); background: #f6f4ef; }
+.tab[aria-selected="true"] { background: var(--accent); color: #fff; }
+.tab[aria-selected="true"]:hover { background: var(--accent); }
+.tab-panel[hidden] { display: none !important; }
+@media (max-width: 560px) {
+  .tabs { border-radius: 10px; }
+  .tab { padding: 9px 12px; font-size: 13.5px; }
+}
+
+/* 쉬운 보기 — 번호 매긴 단계 카드 */
+.step { padding: 20px 20px 16px; }
+.step h2 { display: flex; align-items: center; gap: 10px; font-size: 17px; }
+.step-num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 14px; font-weight: 700; flex-shrink: 0; }
+.step h2 small { font-weight: normal; color: var(--muted); font-size: 12.5px; margin-left: 2px; }
+.step-summary { margin: 6px 0 10px; font-size: 15px; line-height: 1.65; color: var(--ink); background: #fbfaf7; border-left: 3px solid var(--accent); padding: 10px 12px; border-radius: 0 8px 8px 0; }
+.step details { margin: 8px 0 0; border-top: 1px dashed var(--line); padding-top: 10px; }
+.step details + details { margin-top: 10px; }
+.step details > summary { cursor: pointer; color: var(--muted); font-size: 13.5px; padding: 4px 0; list-style: none; }
+.step details > summary::before { content: '▸ '; display: inline-block; transition: transform .15s; }
+.step details[open] > summary::before { content: '▾ '; }
+.step details > summary:hover { color: var(--accent); }
+.step details[open] > summary { color: var(--accent); font-weight: 600; margin-bottom: 6px; }
+.luck-h { font-size: 14px; margin: 10px 0 6px; color: var(--ink); font-weight: 600; }
+.luck-h:first-child { margin-top: 0; }
+.luck-h small { color: var(--muted); font-weight: normal; font-size: 12px; margin-left: 6px; }
 
 /* 일진 */
 .ij-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }

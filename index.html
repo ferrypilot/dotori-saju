@@ -6,6 +6,35 @@
 <title>사주 만세력</title>
 <meta name="description" content="천문 계산으로 구하는 사주 만세력과 토정비결. 입력한 생년월일시는 브라우저 밖으로 나가지 않습니다.">
 <link rel="stylesheet" href="style.css">
+<!--
+  방문자 현황 — 운영 호스트(saju.dotori.it)에서만 호출. 로컬/프리뷰에서는 스킵.
+  · GA4: dotori 브랜드 통합 property(G-LNK9PSLZPM) 재사용. GA4 화면에서 hostname 필터로 saju만 분리 가능.
+  · Naver Analytics(wcs): analytics.naver.com 에서 사이트 등록 후 받은 ID 를 아래 NAVER_WCS_ID_HERE 자리에 적는다. 그 전까지는 로더는 받지만 로그는 안 쌓인다.
+  · 생년월일시 같은 입력값은 window 로만 머물고 analytics 에 전달되지 않는다(dataLayer.push 호출이 없다).
+-->
+<script>
+(function () {
+  if (location.hostname !== 'saju.dotori.it') return;
+  // Google Analytics 4
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { window.dataLayer.push(arguments); };
+  gtag('js', new Date());
+  gtag('config', 'G-LNK9PSLZPM', { anonymize_ip: true });
+  var g = document.createElement('script');
+  g.async = true; g.src = 'https://www.googletagmanager.com/gtag/js?id=G-LNK9PSLZPM';
+  document.head.appendChild(g);
+  // Naver Analytics (wcs). ID 미발급 상태에서는 아무 데이터도 쌓이지 않는다.
+  var NAVER_WCS_ID = 'NAVER_WCS_ID_HERE';
+  if (NAVER_WCS_ID && NAVER_WCS_ID !== 'NAVER_WCS_ID_HERE') {
+    window.wcs_add = window.wcs_add || {};
+    window.wcs_add.wa = NAVER_WCS_ID;
+    var n = document.createElement('script');
+    n.async = true; n.src = '//wcs.naver.net/wcslog.js';
+    n.onload = function () { if (window.wcs) window.wcs_do(); };
+    document.head.appendChild(n);
+  }
+})();
+</script>
 </head>
 <body>
 <header class="top">
@@ -61,70 +90,106 @@
   </form>
 
   <section id="out" hidden>
-    <div class="card">
-      <div class="who" id="who"></div>
-      <div class="chart" id="chart"></div>
+    <div class="who" id="who"></div>
+
+    <nav class="tabs" role="tablist" aria-label="사주 탭">
+      <button type="button" class="tab" role="tab" data-tab="self" aria-selected="true">나 이해하기</button>
+      <button type="button" class="tab" role="tab" data-tab="flow" aria-selected="false">운세 흐름</button>
+      <button type="button" class="tab" role="tab" data-tab="deep" aria-selected="false">더 깊이</button>
+      <button type="button" class="tab" role="tab" data-tab="compat" aria-selected="false">궁합</button>
+      <button type="button" class="tab" role="tab" data-tab="tojeongai" aria-selected="false">토정비결 · AI</button>
+    </nav>
+
+    <div class="tab-panel" data-panel="self" role="tabpanel">
+    <div class="card step">
+      <h2><span class="step-num">1</span> 나는 어떤 사람인가?</h2>
+      <p class="step-summary" id="guideWho"></p>
+      <details>
+        <summary>원국 명식 자세히 보기 (천간·지지·십신·12운성·지장간)</summary>
+        <div class="chart" id="chart"></div>
+      </details>
     </div>
 
-    <div class="grid2">
-      <div class="card">
-        <h2>오행 분포</h2>
+    <div class="card step">
+      <h2><span class="step-num">2</span> 내 기운 균형 <small>오행</small></h2>
+      <p class="step-summary" id="guideElement"></p>
+      <details>
+        <summary>오행 바 차트 보기</summary>
         <div id="elements"></div>
-      </div>
-      <div class="card">
-        <h2>시간 보정</h2>
-        <dl class="kv" id="corr"></dl>
-      </div>
+      </details>
     </div>
 
-    <div class="grid2">
-      <div class="card">
-        <h2>신강약 <small>나를 돕는 자리의 가중치 합</small></h2>
+    <div class="card step">
+      <h2><span class="step-num">3</span> 내 체질 <small>신강약</small></h2>
+      <p class="step-summary" id="guideStrength"></p>
+      <details>
+        <summary>신강약 가중치 자세히 보기</summary>
         <div id="strength"></div>
-      </div>
-      <div class="card">
-        <h2>필요한 기운 <small>용신 후보</small></h2>
+      </details>
+    </div>
+
+    <div class="card step">
+      <h2><span class="step-num">4</span> 나를 돕는 기운 <small>용신</small></h2>
+      <p class="step-summary" id="guideYongsin"></p>
+      <details>
+        <summary>용신 선정 근거(억부·조후) 자세히 보기</summary>
         <div id="yongsin"></div>
-      </div>
+      </details>
+    </div>
+    </div><!-- /self -->
+
+    <div class="tab-panel" data-panel="flow" role="tabpanel" hidden>
+    <div class="card step">
+      <h2><span class="step-num">5</span> 올해 흐름 <small>대운·세운</small></h2>
+      <p class="step-summary" id="guideFlow"></p>
+      <details>
+        <summary>대운 10개 · 세운 10년 전체 보기</summary>
+        <div class="luck-wrap">
+          <h3 class="luck-h">대운 <small id="daeunInfo"></small></h3>
+          <div class="scroll"><div class="luck" id="daeun"></div></div>
+          <h3 class="luck-h">세운 <small id="seunInfo"></small></h3>
+          <div class="scroll"><div class="luck" id="seun"></div></div>
+        </div>
+      </details>
     </div>
 
-    <div class="card">
-      <h2>합·충·형·파·해</h2>
-      <ul class="rels" id="rels"></ul>
-    </div>
-
-    <div class="card sinsal-card">
-      <h2>신살·공망 <small>자주 쓰이는 보조 지표</small></h2>
-      <div id="sinsal"></div>
-      <p class="hint">신살은 학파마다 적용 범위가 달라 참고 지표로 두세요. 좋고 나쁨보다 "그런 기운이 깃들어 있다"로 읽는 편이 안전합니다.</p>
-    </div>
-
-    <div class="card">
-      <h2>대운 <small id="daeunInfo"></small></h2>
-      <div class="scroll"><div class="luck" id="daeun"></div></div>
-    </div>
-
-    <div class="card">
-      <h2>세운 <small id="seunInfo"></small></h2>
-      <div class="scroll"><div class="luck" id="seun"></div></div>
-    </div>
-
-    <div class="card iljin-card">
-      <h2>오늘의 운 <small>일진</small></h2>
+    <div class="card step iljin-card">
+      <h2><span class="step-num">6</span> 오늘의 운 <small>일진</small></h2>
       <div class="ij-head">
         <label>날짜 <input type="date" id="iljinDate"></label>
         <button type="button" id="iljinToday" class="ghost">오늘</button>
       </div>
       <div id="iljinOut"></div>
     </div>
+    </div><!-- /flow -->
 
-    <div class="card reading">
-      <h2>풀이 <small>규칙으로 만든 기본 해설</small></h2>
-      <div id="reading"></div>
+    <div class="tab-panel" data-panel="deep" role="tabpanel" hidden>
+    <div class="card step">
+      <h2><span class="step-num">7</span> 더 깊이 <small>전통 명리 상세</small></h2>
+      <p class="hint" style="margin-bottom:6px">전통적으로 함께 보는 지표들입니다. 궁금한 항목만 펼쳐 보세요.</p>
+      <details>
+        <summary>시간 보정 (경도·균시차·절입)</summary>
+        <dl class="kv" id="corr"></dl>
+      </details>
+      <details>
+        <summary>합·충·형·파·해</summary>
+        <ul class="rels" id="rels"></ul>
+      </details>
+      <details>
+        <summary>신살·공망 (도화·역마·화개·천을귀인·양인·괴강)</summary>
+        <div id="sinsal"></div>
+        <p class="hint">신살은 학파마다 적용 범위가 달라 참고 지표로 두세요. 좋고 나쁨보다 "그런 기운이 깃들어 있다"로 읽는 편이 안전합니다.</p>
+      </details>
+      <details>
+        <summary>규칙 기반 풀이 (문장 설명)</summary>
+        <div id="reading"></div>
+      </details>
     </div>
+    </div><!-- /deep -->
 
-    <div class="card compat">
-      <h2>궁합 <small>상대 생년월일로 두 사람 사주를 함께 봅니다</small></h2>
+    <div class="tab-panel" data-panel="compat" role="tabpanel" hidden>
+    <div class="card step compat">
+      <h2><span class="step-num">8</span> 궁합 <small>상대 생년월일로 두 사람 사주를 함께 봅니다</small></h2>
       <p class="safe-badge small"><span class="lock" aria-hidden="true">🔒</span> 상대 정보도 이 브라우저 안에서만 계산되며 서버로 전송·저장되지 않습니다.</p>
       <details id="compatDetails">
         <summary>상대 생년월일 입력하기</summary>
@@ -168,9 +233,11 @@
       <div id="compatOut" hidden></div>
       <p class="hint">궁합은 성격 맞추기의 참고입니다. 결혼·관계의 가치는 지표가 아니라 두 사람이 함께 쌓는 것입니다.</p>
     </div>
+    </div><!-- /compat -->
 
-    <div class="card tojeong">
-      <h2>토정비결 <small>한 해 운세 괘</small></h2>
+    <div class="tab-panel" data-panel="tojeongai" role="tabpanel" hidden>
+    <div class="card step tojeong">
+      <h2><span class="step-num">9</span> 토정비결 <small>한 해 운세 괘</small></h2>
       <div class="tj-head">
         <label>운세 볼 해 <select id="tjYear"></select></label>
         <span class="hint">음력 생일 기준 · 세는나이로 계산합니다.</span>
@@ -180,8 +247,8 @@
       <div class="actions"><button type="button" id="tjAskBtn" class="ghost">이 괘로 AI 질문 만들기 ↓</button></div>
     </div>
 
-    <div class="card" id="aiCard">
-      <h2>AI에게 더 자세히 묻기</h2>
+    <div class="card step" id="aiCard">
+      <h2><span class="step-num">10</span> AI 에게 더 자세히 묻기 <small>Claude · ChatGPT · Gemini</small></h2>
       <div class="ai-kind" role="radiogroup" aria-label="질문 종류">
         <label class="chk"><input type="radio" name="aiKind" value="saju" checked> 사주 풀이</label>
         <label class="chk"><input type="radio" name="aiKind" value="tojeong"> 토정비결 <span id="aiKindYear"></span></label>
@@ -207,6 +274,7 @@
       <p id="aiMsg" class="hint ai-msg" role="status"></p>
       <div class="ai-out" id="aiOut" hidden aria-live="polite"></div>
     </div>
+    </div><!-- /tojeongai -->
 
 <!-- public-strip:start -->
     <dialog id="pwDlg" aria-labelledby="pwTitle">

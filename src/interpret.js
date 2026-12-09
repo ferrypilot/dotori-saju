@@ -214,6 +214,45 @@
     return L.join('\n');
   }
 
-  var Interpret = { buildReading: buildReading, buildPrompt: buildPrompt, buildTojeongPrompt: buildTojeongPrompt, currentLuck: currentLuck };
+  /* 쉬운 보기 — 번호 단계 카드에 들어갈 한두 줄 요약 */
+  function buildGuide(r, a, year) {
+    var P = r.pillars, ds = P.day.stem, dm = DAY_MASTER[ds];
+    var st = a.strength, ys = a.yongsin, cnt = r.elementCount;
+
+    var who = '나(일간)는 ' + ST[ds] + '(' + EL[Math.floor(ds / 2)] + ', ' + dm[0] + '). 일주 ' + P.day.hanja + ', ' +
+      SEASON[P.month.branch] + '(' + BR[P.month.branch] + '월)에 났습니다.';
+
+    var many = [], none = [], el;
+    cnt.forEach(function (n, i) { if (n >= 3) many.push(EL[i]); if (n === 0) none.push(EL[i]); });
+    if (many.length && none.length) el = many.join('·') + '이(가) 많고 ' + none.join('·') + '이(가) 비었습니다.';
+    else if (many.length) el = many.join('·') + '이(가) 많은 사주입니다.';
+    else if (none.length) el = none.join('·') + '이(가) 비어 그 기운이 들어오는 해에 변화가 생기기 쉽습니다.';
+    else el = '다섯 기운이 비교적 고르게 있습니다.';
+
+    var strengthShort;
+    if (st.label.indexOf('극신강') >= 0) strengthShort = '매우 강한 체질. 자기 뜻대로 밀고 나가는 힘이 큽니다.';
+    else if (st.label.indexOf('신강') >= 0) strengthShort = '강한 쪽 체질. 주도적으로 움직일 때 잘 됩니다.';
+    else if (st.label.indexOf('극신약') >= 0) strengthShort = '약한 체질. 사람·공부·준비로 힘을 보탤 때 일이 풀립니다.';
+    else if (st.label.indexOf('신약') >= 0) strengthShort = '약한 쪽 체질. 혼자 다 하기보다 함께할 때 잘 됩니다.';
+    else strengthShort = '강약이 고른 체질. 크게 치우친 운만 조심하면 대체로 무난합니다.';
+    var strength = st.score + '점 · ' + st.label + '. ' + strengthShort;
+
+    var yongsin = (ys.good.length ? ys.good.join('·') + ' 기운이 나에게 도움' : '도움 기운 미상') +
+      (ys.bad.length ? ', ' + ys.bad.join('·') + ' 기운은 부담입니다.' : '입니다.');
+
+    var L = currentLuck(r, year), flow;
+    var se = r.seun(year), seTone = An.luckTone(se, ys);
+    if (L.cur) {
+      var daeTone = An.luckTone(L.cur, ys);
+      flow = '지금 대운 ' + L.cur.hanja + '(' + L.cur.year + '~' + (L.cur.year + 9) + ', ' + daeTone + '), ' +
+        year + '년 세운 ' + se.hanja + '(' + seTone + ').';
+    } else if (L.next) {
+      flow = '첫 대운은 ' + L.next.year + '년 시작(' + L.next.hanja + '). 올해 세운 ' + se.hanja + '(' + seTone + ').';
+    } else flow = '올해 세운 ' + se.hanja + '(' + seTone + ').';
+
+    return { who: who, element: el, strength: strength, yongsin: yongsin, flow: flow };
+  }
+
+  var Interpret = { buildReading: buildReading, buildPrompt: buildPrompt, buildTojeongPrompt: buildTojeongPrompt, currentLuck: currentLuck, buildGuide: buildGuide };
   if (isNode) module.exports = Interpret; else root.SajuInterpret = Interpret;
 })(this);

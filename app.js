@@ -18,6 +18,31 @@
   }
   f.addEventListener('change', syncForm);
 
+  /* ---- 결과 탭 ---- */
+  var TABS = ['self', 'flow', 'deep', 'compat', 'tojeongai'];
+  function activateTab(name, opts) {
+    if (TABS.indexOf(name) < 0) name = 'self';
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+      b.setAttribute('aria-selected', b.getAttribute('data-tab') === name ? 'true' : 'false');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.tab-panel'), function (p) {
+      var active = p.getAttribute('data-panel') === name;
+      p.hidden = !active;
+      // 탭 선택 = 그 영역을 깊이 보겠다는 의도. 자세히 블록을 자동 전개.
+      // 사용자가 접고 싶으면 각 섹션의 ▾ 로 다시 접는다.
+      if (active) {
+        Array.prototype.forEach.call(p.querySelectorAll('details'), function (d) { d.open = true; });
+      }
+    });
+    if (opts && opts.scroll !== false) {
+      var out = $('out');
+      if (out && !out.hidden) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+    b.addEventListener('click', function () { activateTab(b.getAttribute('data-tab')); });
+  });
+
   function cell(stemOrBranch, isStem, el) {
     var ch = isStem ? S.STEMS[stemOrBranch] : S.BRANCHES[stemOrBranch];
     var ko = isStem ? S.STEMS_KO[stemOrBranch] : S.BRANCHES_KO[stemOrBranch];
@@ -135,6 +160,15 @@
       return '<h3>' + esc(sec.title) + '</h3>' + sec.paras.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
     }).join('');
     renderPrompt();
+  }
+
+  function renderGuide(r, a) {
+    var g = In.buildGuide(r, a, new Date().getFullYear());
+    $('guideWho').textContent = g.who;
+    $('guideElement').textContent = g.element;
+    $('guideStrength').textContent = g.strength;
+    $('guideYongsin').textContent = g.yongsin;
+    $('guideFlow').textContent = g.flow;
   }
 
   function aiKind() { var c = document.querySelector('input[name="aiKind"]:checked'); return c ? c.value : 'saju'; }
@@ -427,7 +461,8 @@
       var name = f.name.value.trim();
       $('who').innerHTML = (name ? '<b>' + esc(name) + '</b>' : '') + (opts.gender === 'M' ? '남자(乾命)' : '여자(坤命)') +
         ' · 양력 ' + current.solar.y + '년생 · 올해 만 ' + (new Date().getFullYear() - current.solar.y) + '세(생일 전이면 1살 적음)';
-      renderChart(current); renderElements(current); renderCorr(current); renderAnalysis(current, analysis); renderDaeun(current); renderIljin(); renderTojeong(); renderReading(current, analysis);
+      renderChart(current); renderElements(current); renderCorr(current); renderAnalysis(current, analysis); renderDaeun(current); renderIljin(); renderTojeong(); renderReading(current, analysis); renderGuide(current, analysis);
+      activateTab('self', { scroll: false });
       $('out').hidden = false;
       saveInput();
     } catch (x) {
