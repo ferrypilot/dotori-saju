@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사주 만세력</title>
+<meta name="description" content="천문 계산으로 구하는 사주 만세력과 토정비결. 입력한 생년월일시는 브라우저 밖으로 나가지 않습니다.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>사주 만세력 · 토정비결</h1>
+  <p class="safe-badge"><span class="lock" aria-hidden="true">🔒</span> <b>개인정보가 새어 나가지 않는 안전한 사주·토정비결</b> — 생년월일시는 당신의 브라우저 안에서만 계산되고 서버로 전송·저장되지 않습니다</p>
+  <p class="sub">절기·합삭을 천문 계산으로 구합니다.</p>
+</header>
+
+<main>
+  <form id="f" class="card form" autocomplete="off">
+    <div class="row">
+      <label>이름(선택)<input name="name" maxlength="20" placeholder="홍길동"></label>
+      <div class="seg" role="radiogroup" aria-label="성별">
+        <label><input type="radio" name="gender" value="M" checked><span>남</span></label>
+        <label><input type="radio" name="gender" value="F"><span>여</span></label>
+      </div>
+    </div>
+    <div class="row">
+      <div class="seg" role="radiogroup" aria-label="양력 음력">
+        <label><input type="radio" name="cal" value="solar" checked><span>양력</span></label>
+        <label><input type="radio" name="cal" value="lunar"><span>음력</span></label>
+      </div>
+      <label class="chk" id="leapWrap" hidden><input type="checkbox" name="leap"> 윤달</label>
+    </div>
+    <div class="row">
+      <label>년<input name="y" type="number" min="1901" max="2099" value="1990" required class="n4"></label>
+      <label>월<input name="m" type="number" min="1" max="12" value="1" required class="n2"></label>
+      <label>일<input name="d" type="number" min="1" max="31" value="1" required class="n2"></label>
+      <label>태어난 시각<input name="time" type="time" value="12:00"></label>
+      <label class="chk"><input type="checkbox" name="noTime"> 시간 모름</label>
+    </div>
+    <div class="row">
+      <label>출생지
+        <select name="city">
+          <option value="126.978">서울</option><option value="126.705">인천</option><option value="127.029">수원</option>
+          <option value="127.730">춘천</option><option value="128.876">강릉</option><option value="127.489">청주</option>
+          <option value="127.385">대전</option><option value="127.148">전주</option><option value="126.852">광주</option>
+          <option value="128.601">대구</option><option value="129.343">포항</option><option value="129.311">울산</option>
+          <option value="129.075">부산</option><option value="128.681">창원</option><option value="126.531">제주</option>
+          <option value="custom">경도 직접 입력</option>
+        </select>
+      </label>
+      <label id="lonWrap" hidden>동경(도)<input name="lon" type="number" step="0.001" min="-180" max="180" value="126.978"></label>
+    </div>
+    <details class="opts">
+      <summary>계산 옵션</summary>
+      <label class="chk"><input type="checkbox" name="yaJasi" checked> 야자시 사용 (23~24시는 당일 일주, 시주는 다음날 기준)</label>
+      <label class="chk"><input type="checkbox" name="eot"> 균시차 보정 (시태양시 기준)</label>
+    </details>
+    <label class="chk remember"><input type="checkbox" name="remember"> 이 브라우저에 마지막 입력 기억하기 <span class="hint">(공용 PC에서는 끄세요. 끄면 저장된 값도 바로 지웁니다)</span></label>
+    <button type="submit">사주 보기</button>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+
+  <section id="out" hidden>
+    <div class="card">
+      <div class="who" id="who"></div>
+      <div class="chart" id="chart"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>오행 분포</h2>
+        <div id="elements"></div>
+      </div>
+      <div class="card">
+        <h2>시간 보정</h2>
+        <dl class="kv" id="corr"></dl>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>신강약 <small>나를 돕는 자리의 가중치 합</small></h2>
+        <div id="strength"></div>
+      </div>
+      <div class="card">
+        <h2>필요한 기운 <small>용신 후보</small></h2>
+        <div id="yongsin"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>합·충·형·파·해</h2>
+      <ul class="rels" id="rels"></ul>
+    </div>
+
+    <div class="card sinsal-card">
+      <h2>신살·공망 <small>자주 쓰이는 보조 지표</small></h2>
+      <div id="sinsal"></div>
+      <p class="hint">신살은 학파마다 적용 범위가 달라 참고 지표로 두세요. 좋고 나쁨보다 "그런 기운이 깃들어 있다"로 읽는 편이 안전합니다.</p>
+    </div>
+
+    <div class="card">
+      <h2>대운 <small id="daeunInfo"></small></h2>
+      <div class="scroll"><div class="luck" id="daeun"></div></div>
+    </div>
+
+    <div class="card">
+      <h2>세운 <small id="seunInfo"></small></h2>
+      <div class="scroll"><div class="luck" id="seun"></div></div>
+    </div>
+
+    <div class="card iljin-card">
+      <h2>오늘의 운 <small>일진</small></h2>
+      <div class="ij-head">
+        <label>날짜 <input type="date" id="iljinDate"></label>
+        <button type="button" id="iljinToday" class="ghost">오늘</button>
+      </div>
+      <div id="iljinOut"></div>
+    </div>
+
+    <div class="card reading">
+      <h2>풀이 <small>규칙으로 만든 기본 해설</small></h2>
+      <div id="reading"></div>
+    </div>
+
+    <div class="card compat">
+      <h2>궁합 <small>상대 생년월일로 두 사람 사주를 함께 봅니다</small></h2>
+      <p class="safe-badge small"><span class="lock" aria-hidden="true">🔒</span> 상대 정보도 이 브라우저 안에서만 계산되며 서버로 전송·저장되지 않습니다.</p>
+      <details id="compatDetails">
+        <summary>상대 생년월일 입력하기</summary>
+        <form id="compatForm" class="compat-form" autocomplete="off">
+          <div class="row">
+            <label>이름(선택)<input name="name" maxlength="20" placeholder="상대 이름"></label>
+            <div class="seg" role="radiogroup" aria-label="성별">
+              <label><input type="radio" name="gender" value="M" checked><span>남</span></label>
+              <label><input type="radio" name="gender" value="F"><span>여</span></label>
+            </div>
+          </div>
+          <div class="row">
+            <div class="seg" role="radiogroup" aria-label="양력 음력">
+              <label><input type="radio" name="cal" value="solar" checked><span>양력</span></label>
+              <label><input type="radio" name="cal" value="lunar"><span>음력</span></label>
+            </div>
+            <label class="chk" id="compatLeapWrap" hidden><input type="checkbox" name="leap"> 윤달</label>
+          </div>
+          <div class="row">
+            <label>년<input name="y" type="number" min="1901" max="2099" value="1992" required class="n4"></label>
+            <label>월<input name="m" type="number" min="1" max="12" value="5" required class="n2"></label>
+            <label>일<input name="d" type="number" min="1" max="31" value="20" required class="n2"></label>
+            <label>태어난 시각<input name="time" type="time" value="12:00"></label>
+            <label class="chk"><input type="checkbox" name="noTime"> 시간 모름</label>
+          </div>
+          <div class="row">
+            <label>출생지
+              <select name="city">
+                <option value="126.978">서울</option><option value="126.705">인천</option><option value="127.029">수원</option>
+                <option value="127.730">춘천</option><option value="128.876">강릉</option><option value="127.489">청주</option>
+                <option value="127.385">대전</option><option value="127.148">전주</option><option value="126.852">광주</option>
+                <option value="128.601">대구</option><option value="129.343">포항</option><option value="129.311">울산</option>
+                <option value="129.075">부산</option><option value="128.681">창원</option><option value="126.531">제주</option>
+              </select>
+            </label>
+          </div>
+          <button type="submit">궁합 분석</button>
+          <p class="err" id="compatErr" role="alert"></p>
+        </form>
+      </details>
+      <div id="compatOut" hidden></div>
+      <p class="hint">궁합은 성격 맞추기의 참고입니다. 결혼·관계의 가치는 지표가 아니라 두 사람이 함께 쌓는 것입니다.</p>
+    </div>
+
+    <div class="card tojeong">
+      <h2>토정비결 <small>한 해 운세 괘</small></h2>
+      <div class="tj-head">
+        <label>운세 볼 해 <select id="tjYear"></select></label>
+        <span class="hint">음력 생일 기준 · 세는나이로 계산합니다.</span>
+      </div>
+      <div id="tjOut"></div>
+      <p class="hint">괘 번호와 계산은 전통 작괘법 그대로이고, 144괘 원문 풀이는 이 사이트에 넣지 않았습니다. 풀이는 아래 'AI에게 더 자세히 묻기'에서 <b>토정비결</b>을 골라 받으세요. AI 풀이는 원문이 아니라 괘 구성을 바탕으로 한 해석입니다.</p>
+      <div class="actions"><button type="button" id="tjAskBtn" class="ghost">이 괘로 AI 질문 만들기 ↓</button></div>
+    </div>
+
+    <div class="card" id="aiCard">
+      <h2>AI에게 더 자세히 묻기</h2>
+      <div class="ai-kind" role="radiogroup" aria-label="질문 종류">
+        <label class="chk"><input type="radio" name="aiKind" value="saju" checked> 사주 풀이</label>
+        <label class="chk"><input type="radio" name="aiKind" value="tojeong"> 토정비결 <span id="aiKindYear"></span></label>
+      </div>
+      <p class="hint">아래 질문문을 복사해 Claude·ChatGPT·Gemini 같은 AI 대화창에 붙여 넣으세요. 버튼을 누르는 것만으로는 아무것도 전송되지 않고, 붙여 넣고 보낼 때 그 서비스로 전달됩니다. 이름은 들어가지 않습니다.</p>
+      <label class="chk hidebirth"><input type="checkbox" id="hideBirth" checked> 생년월일·태어난 시각·나이 빼고 만들기</label>
+      <p class="hint" id="hideHint">체크하면 질문문에서 생년월일·시각·나이가 빠지고 사주 8글자와 대운 연도만 복사됩니다. 외부 AI에 넘기는 개인정보를 최소로 줄여 안전하게 쓰세요.</p>
+      <textarea id="prompt" rows="12" readonly></textarea>
+      <div class="actions">
+        <button type="button" id="copyBtn" class="ghost">질문문 복사</button>
+        <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude 열기 ↗</a>
+        <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT 열기 ↗</a>
+        <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Gemini 열기 ↗</a>
+        <span id="copyMsg" class="hint" role="status"></span>
+<!-- public-strip:start -->
+        <span class="ai-group" id="aiActions" hidden>
+          <button type="button" id="pwChangeBtn" class="link">비밀번호 변경</button>
+          <button type="button" id="stopBtn" class="ghost" hidden>중지</button>
+          <button type="button" id="askBtn">풀이 요청</button>
+        </span>
+<!-- public-strip:end -->
+      </div>
+      <p id="aiMsg" class="hint ai-msg" role="status"></p>
+      <div class="ai-out" id="aiOut" hidden aria-live="polite"></div>
+    </div>
+
+<!-- public-strip:start -->
+    <dialog id="pwDlg" aria-labelledby="pwTitle">
+      <form id="pwForm" method="dialog" autocomplete="off">
+        <h2 id="pwTitle">비밀번호</h2>
+        <p class="hint" id="pwDesc"></p>
+        <label id="pwCurWrap">현재 비밀번호<input type="password" id="pwCur" autocomplete="current-password"></label>
+        <label id="pwNewWrap">비밀번호<input type="password" id="pwNew" autocomplete="new-password"></label>
+        <label id="pwNew2Wrap">비밀번호 확인<input type="password" id="pwNew2" autocomplete="new-password"></label>
+        <p class="err" id="pwErr" role="alert"></p>
+        <div class="dlg-actions">
+          <button type="button" id="pwCancel" class="ghost">취소</button>
+          <button type="submit" id="pwOk">확인</button>
+        </div>
+      </form>
+    </dialog>
+<!-- public-strip:end -->
+
+    <p class="note">명리학은 전통 해석 체계이며 과학적으로 검증된 예측이 아닙니다. 참고용으로만 보세요.</p>
+  </section>
+</main>
+<footer class="foot">
+  <p>사주와 토정비결은 전통 세시풍속에 바탕을 둔 해석으로, 재미와 참고용입니다. 중요한 결정의 근거로 삼지 마세요.</p>
+  <p>계산은 모두 이 브라우저 안에서 이루어지며, 입력한 정보를 서버에 보내거나 저장하지 않습니다. AI 질문문은 직접 복사해 붙여 넣을 때만 해당 서비스로 전달됩니다.</p>
+</footer>
+
+<script src="src/astro.js"></script>
+<script src="src/calendar.js"></script>
+<script src="src/saju.js"></script>
+<script src="src/analysis.js"></script>
+<script src="src/interpret.js"></script>
+<script src="src/tojeong.js"></script>
+<script src="src/sinsal.js"></script>
+<script src="src/iljin.js"></script>
+<script src="src/compatibility.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
